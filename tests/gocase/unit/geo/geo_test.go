@@ -215,11 +215,11 @@ func TestGeo(t *testing.T) {
 				}
 				if !equal {
 					var debuginfo strings.Builder
-					_, _ = fmt.Fprintf(&debuginfo, "rand seed is %d", seed)
-					_, _ = fmt.Fprintf(&debuginfo, "Search area: %.10f,%.10f %d km", searchLon, searchLat, radiusKm)
+					debuginfo.WriteString(fmt.Sprintf("rand seed is %d", seed))
+					debuginfo.WriteString(fmt.Sprintf("Search area: %.10f,%.10f %d km", searchLon, searchLat, radiusKm))
 					for j, loc := range argvs {
 						distance := geoDistance(loc.Longitude, loc.Latitude, searchLon, searchLat)
-						_, _ = fmt.Fprintf(&debuginfo, "place:%d %d %d %d km", j, int64(loc.Longitude), int64(loc.Latitude), int64(distance)/1000)
+						debuginfo.WriteString(fmt.Sprintf("place:%d %d %d %d km", j, int64(loc.Longitude), int64(loc.Latitude), int64(distance)/1000))
 					}
 					diff := compareLists(res, result)
 					t.Log("Redis: ", res)
