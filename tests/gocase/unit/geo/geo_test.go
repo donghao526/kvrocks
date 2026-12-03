@@ -26,6 +26,7 @@ import (
 	"reflect"
 	"sort"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -149,14 +150,12 @@ func TestGeo(t *testing.T) {
 			ctx := context.Background()
 			rdb := geoAddAndGeoRangeClients[i]
 			for attempt := 0; attempt < 30; attempt++ {
-				var debuginfo string
 				var seed int64
 				if attempt < len(regressionVectors) {
 					seed = regressionVectors[attempt].seed
 				} else {
 					seed = time.Now().UnixNano()
 				}
-				debuginfo += "rand seed is " + strconv.FormatInt(seed, 10)
 
 				require.NoError(t, rdb.Del(ctx, "mypoints").Err())
 				var radiusKm int64
@@ -174,9 +173,8 @@ func TestGeo(t *testing.T) {
 					searchLon = regressionVectors[attempt].lon
 					searchLat = regressionVectors[attempt].lat
 				}
-				debuginfo += "Search area: " + strconv.FormatFloat(searchLon, 'f', 10, 64) + "," + strconv.FormatFloat(searchLat, 'f', 10, 64) + " " + strconv.FormatInt(radiusKm, 10) + " km"
 				var result []string
-				var argvs []*redis.GeoLocation
+				argvs := make([]*redis.GeoLocation, 0, 20000)
 				for j := 0; j < 20000; j++ {
 					lon, lat := geoRandomPointWithSeed(seed)
 					argvs = append(argvs, &redis.GeoLocation{Longitude: lon, Latitude: lat, Name: "place:" + strconv.Itoa(j)})
@@ -184,7 +182,6 @@ func TestGeo(t *testing.T) {
 					if distance < float64(radiusM) {
 						result = append(result, "place:"+strconv.Itoa(j))
 					}
-					debuginfo += "place:" + strconv.FormatInt(int64(j), 10) + " " + strconv.FormatInt(int64(lon), 10) + " " + strconv.FormatInt(int64(lat), 10) + " " + strconv.FormatInt(int64(distance)/1000, 10) + " km"
 				}
 				require.NoError(t, rdb.GeoAdd(ctx, "mypoints", argvs...).Err())
 				cmd := rdb.GeoRadius(ctx, "mypoints", searchLon, searchLat, &redis.GeoRadiusQuery{Radius: float64(radiusKm), Unit: "km"})
@@ -216,11 +213,18 @@ func TestGeo(t *testing.T) {
 					}
 				}
 				if !equal {
+					var debuginfo strings.Builder
+					debuginfo.WriteString("rand seed is " + strconv.FormatInt(seed, 10))
+					debuginfo.WriteString("Search area: " + strconv.FormatFloat(searchLon, 'f', 10, 64) + "," + strconv.FormatFloat(searchLat, 'f', 10, 64) + " " + strconv.FormatInt(radiusKm, 10) + " km")
+					for j, loc := range argvs {
+						distance := geoDistance(loc.Longitude, loc.Latitude, searchLon, searchLat)
+						debuginfo.WriteString("place:" + strconv.Itoa(j) + " " + strconv.FormatInt(int64(loc.Longitude), 10) + " " + strconv.FormatInt(int64(loc.Latitude), 10) + " " + strconv.FormatInt(int64(distance)/1000, 10) + " km")
+					}
 					diff := compareLists(res, result)
 					t.Log("Redis: ", res)
 					t.Log("Gotest: ", result)
 					t.Log("Diff: ", diff)
-					t.Log("debuginfo: ", debuginfo)
+					t.Log("debuginfo: ", debuginfo.String())
 					vis := make(map[string]int)
 					for _, i := range result {
 						vis[i] += 1
