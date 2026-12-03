@@ -143,7 +143,7 @@ func TestGeo(t *testing.T) {
 		}
 	})
 
-	for i, configs := range configsMatrix {
+	for i := range configsMatrix {
 		t.Run("TestGeoAddAndGeoRange", func(t *testing.T) {
 			t.Parallel()
 			ctx := context.Background()
@@ -244,16 +244,12 @@ func TestGeo(t *testing.T) {
 				}
 			}
 		})
-		testGeo(t, configs)
+		testGeo(t, geoAddAndGeoRangeClients[i])
 	}
 }
 
-var testGeo = func(t *testing.T, configs util.KvrocksServerConfigs) {
-	srv := util.StartServer(t, configs)
-	defer srv.Close()
+var testGeo = func(t *testing.T, rdb *redis.Client) {
 	ctx := context.Background()
-	rdb := srv.NewClient()
-	defer func() { require.NoError(t, rdb.Close()) }()
 	t.Run("GEOADD create", func(t *testing.T) {
 		require.EqualValues(t, 1, rdb.GeoAdd(ctx, "nyc", &redis.GeoLocation{Name: "lic market", Longitude: -73.9454966, Latitude: 40.747533}).Val())
 	})
