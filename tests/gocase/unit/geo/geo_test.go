@@ -40,10 +40,9 @@ func geoDegrad(deg float64) float64 {
 	return deg * math.Atan(1) * 8 / 360
 }
 
-func geoRandomPointWithSeed(seed int64) (float64, float64) {
-	r := rand.New(rand.NewSource(seed))
-	lon := (-180 + r.Float64()*360)
-	lat := (-70 + r.Float64()*140)
+func geoRandomPoint(r *rand.Rand) (float64, float64) {
+	lon := -180 + r.Float64()*360
+	lat := -70 + r.Float64()*140
 	return lon, lat
 }
 
@@ -159,17 +158,18 @@ func TestGeo(t *testing.T) {
 				}
 
 				require.NoError(t, rdb.Del(ctx, "mypoints").Err())
+				r := rand.New(rand.NewSource(seed))
 				var radiusKm int64
-				if util.RandomIntWithSeed(10, seed) == 0 {
-					radiusKm = util.RandomIntWithSeed(50000, seed) + 10
+				if r.Int63n(10) == 0 {
+					radiusKm = r.Int63n(50000) + 10
 				} else {
-					radiusKm = util.RandomIntWithSeed(200, seed) + 10
+					radiusKm = r.Int63n(200) + 10
 				}
 				if attempt < len(regressionVectors) {
 					radiusKm = regressionVectors[attempt].km
 				}
 				radiusM := radiusKm * 1000
-				searchLon, searchLat := geoRandomPointWithSeed(seed)
+				searchLon, searchLat := geoRandomPoint(r)
 				if attempt < len(regressionVectors) {
 					searchLon = regressionVectors[attempt].lon
 					searchLat = regressionVectors[attempt].lat
@@ -177,7 +177,7 @@ func TestGeo(t *testing.T) {
 				var result []string
 				argvs := make([]*redis.GeoLocation, 0, 20000)
 				for j := 0; j < 20000; j++ {
-					lon, lat := geoRandomPointWithSeed(seed)
+					lon, lat := geoRandomPoint(r)
 					argvs = append(argvs, &redis.GeoLocation{Longitude: lon, Latitude: lat, Name: "place:" + strconv.Itoa(j)})
 					distance := geoDistance(lon, lat, searchLon, searchLat)
 					if distance < float64(radiusM) {
