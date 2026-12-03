@@ -21,6 +21,7 @@ package geo
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"math/rand"
 	"reflect"
@@ -214,11 +215,11 @@ func TestGeo(t *testing.T) {
 				}
 				if !equal {
 					var debuginfo strings.Builder
-					debuginfo.WriteString("rand seed is " + strconv.FormatInt(seed, 10))
-					debuginfo.WriteString("Search area: " + strconv.FormatFloat(searchLon, 'f', 10, 64) + "," + strconv.FormatFloat(searchLat, 'f', 10, 64) + " " + strconv.FormatInt(radiusKm, 10) + " km")
+					_, _ = fmt.Fprintf(&debuginfo, "rand seed is %d", seed)
+					_, _ = fmt.Fprintf(&debuginfo, "Search area: %.10f,%.10f %d km", searchLon, searchLat, radiusKm)
 					for j, loc := range argvs {
 						distance := geoDistance(loc.Longitude, loc.Latitude, searchLon, searchLat)
-						debuginfo.WriteString("place:" + strconv.Itoa(j) + " " + strconv.FormatInt(int64(loc.Longitude), 10) + " " + strconv.FormatInt(int64(loc.Latitude), 10) + " " + strconv.FormatInt(int64(distance)/1000, 10) + " km")
+						_, _ = fmt.Fprintf(&debuginfo, "place:%d %d %d %d km", j, int64(loc.Longitude), int64(loc.Latitude), int64(distance)/1000)
 					}
 					diff := compareLists(res, result)
 					t.Log("Redis: ", res)
